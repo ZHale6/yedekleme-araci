@@ -63,3 +63,51 @@ yedekle() {
     echo "BASARILI: Yedek olusturuldu -> $yedek_yolu"
     log_yaz "BASARILI: Yedekleme tamamlandi ($yedek_yolu)"
 }
+
+#Yedekleri listeleme
+yedek_listele() {
+    if [ ! -d "$YEDEK_KLASORU" ]; then
+        echo "Henuz hic yedekleme klasoru yok."
+        return 0
+    fi
+
+    echo "--- Mevcut Yedekler ---"
+    local liste
+    liste=$(find "$YEDEK_KLASORU" -maxdepth 1 -type f | grep -E "yedekleme-.*\.tar\.gz$" | sort)
+
+    if [ -z "$liste" ]; then
+        echo "Hic yedek dosyasi bulunamadi."
+    else
+        echo "$liste"
+    fi
+}
+
+#Eski yedekleri silme
+yedek_sil() {
+    local saklanacak_sayi="${1:-$ESKI_YEDEK_SAYISI}"
+
+    if [ ! -d "$YEDEK_KLASORU" ]; then
+        echo "Yedek klasoru bulunamadi."
+        return 0
+    fi
+
+    local yedekler=()
+    local dosya
+    while IFS= read -r dosya; do
+        yedekler+=("$dosya")
+    done < <(find "$YEDEK_KLASORU" -maxdepth 1 -type f -name "yedekleme-*.tar.gz" | sort)
+
+    local toplam=${#yedekler[@]}
+    if [ "$toplam" -le "$saklanacak_sayi" ]; then
+        echo "Silinecek eski yedek yok. (Toplam: $toplam, Sinir: $saklanacak_sayi)"
+        return 0
+    fi
+
+    local silinecek_adet=$((toplam - saklanacak_sayi))
+    local i
+    for ((i=0; i<silinecek_adet; i++)); do
+        rm -f "${yedekler[$i]}"
+        echo "Eski yedek silindi: ${yedekler[$i]}"
+        log_yaz "BILGI: Eski yedek silindi (${yedekler[$i]})"
+    done
+}
