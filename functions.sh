@@ -111,3 +111,55 @@ yedek_sil() {
         log_yaz "BILGI: Eski yedek silindi (${yedekler[$i]})"
     done
 }
+
+#Rapor olusurma
+rapor_olustur() {
+    echo "=============================="
+    echo "      YEDEKLEME RAPORU        "
+    echo "=============================="
+
+    if [ -d "$YEDEK_KLASORU" ]; then
+        local sayi
+        sayi=$(find "$YEDEK_KLASORU" -maxdepth 1 -type f -name "yedekleme-*.tar.gz" | wc -l)
+        local boyut
+        boyut=$(du -sh "$YEDEK_KLASORU" 2>/dev/null | cut -f1)
+        echo "Toplam yedek sayisi : $sayi"
+        echo "Yedeklerin boyutu   : $boyut"
+    else
+        echo "Toplam yedek sayisi : 0"
+        echo "Yedeklerin boyutu   : 0"
+    fi
+
+    local kalan_alan
+    kalan_alan=$(df -h "$HOME" | tail -1 | awk '{print $4}')
+    echo "Kalan disk alani    : $kalan_alan"
+    echo "Log dosyasi         : $LOG_DOSYASI"
+    echo "=============================="
+}
+
+#Cron ekleme
+cron_ekle() {
+    local saat="${1:-02}"
+    local dakika="${2:-00}"
+    local betik_yolu="$SCRIPT_DIR/yedekle.sh"
+    local yeni_gorev="$dakika $saat * * * $betik_yolu --backup $HEDEF_DIZIN"
+
+    (crontab -l 2>/dev/null | grep -v "yedekle.sh"; echo "$yeni_gorev") | crontab -
+    local durum=$?
+
+    if [ "$durum" -ne 0 ]; then
+        echo "HATA: Cron gorevi eklenemedi."
+        log_yaz "HATA: Cron eklenemedi"
+        return 1
+    fi
+
+    echo "BASARILI: Her gun saat $saat:$dakika icin otomatik yedekleme kuruldu."
+    log_yaz "BASARILI: Cron eklendi ($yeni_gorev)"
+}
+
+#Cron kaldirma
+cron_kaldir() {
+    crontab -l 2>/dev/null | grep -v "yedekle.sh" | crontab -
+    echo "BASARILI: Otomatik yedekleme zamanlayicisi kaldirildi."
+    log_yaz "BILGI: Cron gorevi kaldirildi"
+}
