@@ -21,6 +21,77 @@ kullanim_goster() {
     echo "  $0 --gui                       -> Grafik arayuzu acar"
 }
 
+tui_menu() {
+    while true; do
+        local secim
+        secim=$(whiptail --title "Yedekleme Robotu (TUI)" --menu "Bir islem seciniz:" 18 60 9 \
+            "1" "Yedekleme Yap" \
+            "2" "Yedekten Geri Yukle" \
+            "3" "Yedekleri Listele" \
+            "4" "Eski Yedekleri Temizle" \
+            "5" "Raporu Goster" \
+            "6" "Otomatik Zamanlama Ekle (Cron)" \
+            "7" "Otomatik Zamanlamayi Kaldir" \
+            "8" "Cikis" 3>&1 1>&2 2>&3)
+
+        if [ $? -ne 0 ] || [ "$secim" = "8" ]; then
+            break
+        fi
+
+        case "$secim" in
+            1)
+                local dizin
+                dizin=$(whiptail --inputbox "Yedeklenecek klasor yolu:" 10 60 "$HEDEF_DIZIN" 3>&1 1>&2 2>&3)
+                if [ -n "$dizin" ]; then
+                    local sonuc
+                    sonuc=$(yedekle "$dizin")
+                    whiptail --title "Sonuc" --msgbox "$sonuc" 10 60
+                fi
+                ;;
+            2)
+                local dosya
+                dosya=$(whiptail --inputbox "Geri yuklenecek .tar.gz dosya yolu:" 10 60 "$YEDEK_KLASORU/" 3>&1 1>&2 2>&3)
+                if [ -n "$dosya" ]; then
+                    local sonuc
+                    sonuc=$(geri_yukle "$dosya" "$HOME")
+                    whiptail --title "Sonuc" --msgbox "$sonuc" 10 60
+                fi
+                ;;
+            3)
+                local liste
+                liste=$(yedek_listele)
+                whiptail --title "Yedek Listesi" --msgbox "$liste" 18 70
+                ;;
+            4)
+                local sonuc
+                sonuc=$(yedek_sil "$ESKI_YEDEK_SAYISI")
+                whiptail --title "Temizlik" --msgbox "$sonuc" 10 60
+                ;;
+            5)
+                local rapor
+                rapor=$(rapor_olustur)
+                whiptail --title "Rapor" --msgbox "$rapor" 15 60
+                ;;
+            6)
+                local saat
+                saat=$(whiptail --inputbox "Saat (00-23):" 10 40 "02" 3>&1 1>&2 2>&3)
+                local dakika
+                dakika=$(whiptail --inputbox "Dakika (00-59):" 10 40 "30" 3>&1 1>&2 2>&3)
+                if [ -n "$saat" ] && [ -n "$dakika" ]; then
+                    local sonuc
+                    sonuc=$(cron_ekle "$saat" "$dakika")
+                    whiptail --title "Cron" --msgbox "$sonuc" 10 60
+                fi
+                ;;
+            7)
+                local sonuc
+                sonuc=$(cron_kaldir)
+                whiptail --title "Cron" --msgbox "$sonuc" 10 60
+                ;;
+        esac
+    done
+}
+
 case "$1" in
     --backup)
         yedekle "$2"
@@ -43,6 +114,9 @@ case "$1" in
     --cron-remove)
         cron_kaldir
         ;;
+    --tui)
+	tui_menu
+	;;
     --help|-h|"")
         kullanim_goster
         ;;
@@ -52,3 +126,4 @@ case "$1" in
         exit 1
         ;;
 esac
+
