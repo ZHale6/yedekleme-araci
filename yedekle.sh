@@ -92,6 +92,79 @@ tui_menu() {
     done
 }
 
+gui_menu() {
+    while true; do
+        local secim
+        secim=$(zenity --list --title="Yedekleme Robotu (GUI)" \
+            --text="Yapmak istediginiz islemi secin:" \
+            --column="Islem" \
+            "Yedekleme Yap" \
+            "Yedekten Geri Yukle" \
+            "Yedekleri Listele" \
+            "Eski Yedekleri Temizle" \
+            "Raporu Goster" \
+            "Otomatik Zamanlama Ekle" \
+            "Otomatik Zamanlamayi Kaldir" \
+            "Cikis" --width=400 --height=350)
+
+        if [ $? -ne 0 ] || [ "$secim" = "Cikis" ] || [ -z "$secim" ]; then
+            break
+        fi
+
+        case "$secim" in
+            "Yedekleme Yap")
+                local dizin
+                dizin=$(zenity --file-selection --directory --title="Yedeklenecek Klasoru Secin")
+                if [ -n "$dizin" ]; then
+                    local sonuc
+                    sonuc=$(yedekle "$dizin")
+                    zenity --info --title="Sonuc" --text="$sonuc" --width=350
+                fi
+                ;;
+            "Yedekten Geri Yukle")
+                local dosya
+                dosya=$(zenity --file-selection --title="Yedek Dosyasini (.tar.gz) Secin" --filename="$YEDEK_KLASORU/")
+                if [ -n "$dosya" ]; then
+                    local sonuc
+                    sonuc=$(geri_yukle "$dosya" "$HOME")
+                    zenity --info --title="Sonuc" --text="$sonuc" --width=350
+                fi
+                ;;
+            "Yedekleri Listele")
+                local liste
+                liste=$(yedek_listele)
+                zenity --info --title="Yedek Listesi" --text="$liste" --width=450
+                ;;
+            "Eski Yedekleri Temizle")
+                local sonuc
+                sonuc=$(yedek_sil "$ESKI_YEDEK_SAYISI")
+                zenity --info --title="Temizlik" --text="$sonuc" --width=350
+                ;;
+            "Raporu Goster")
+                local rapor
+                rapor=$(rapor_olustur)
+                zenity --info --title="Yedekleme Raporu" --text="$rapor" --width=400
+                ;;
+            "Otomatik Zamanlama Ekle")
+                local saat
+                saat=$(zenity --entry --title="Zamanlama" --text="Saat girin (ornek: 02):" --entry-text="02")
+                local dakika
+                dakika=$(zenity --entry --title="Zamanlama" --text="Dakika girin (ornek: 30):" --entry-text="30")
+                if [ -n "$saat" ] && [ -n "$dakika" ]; then
+                    local sonuc
+                    sonuc=$(cron_ekle "$saat" "$dakika")
+                    zenity --info --title="Cron" --text="$sonuc" --width=350
+                fi
+                ;;
+            "Otomatik Zamanlamayi Kaldir")
+                local sonuc
+                sonuc=$(cron_kaldir)
+                zenity --info --title="Cron" --text="$sonuc" --width=350
+                ;;
+        esac
+    done
+}
+
 case "$1" in
     --backup)
         yedekle "$2"
@@ -117,6 +190,9 @@ case "$1" in
     --tui)
 	tui_menu
 	;;
+    --gui)
+        gui_menu
+        ;;
     --help|-h|"")
         kullanim_goster
         ;;
