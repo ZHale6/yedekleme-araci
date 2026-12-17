@@ -1,12 +1,12 @@
 #!/bin/bash
 
-#log tutma
+# Log tutma
 log_yaz() {
-	local mesaj="$1"
-	echo"$(date '+%Y-%m-%d %H:%M:%S') | $mesaj" >> "$LOG_DOSYASI"
+    local mesaj="$1"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') | $mesaj" >> "$LOG_DOSYASI"
 }
 
-#Yedekleme yapma
+# Yedekleme yapma
 yedekle() {
     local kaynak="${1:-$HEDEF_DIZIN}"
 
@@ -35,36 +35,32 @@ yedekle() {
     log_yaz "BASARILI: Yedekleme tamamlandi ($yedek_yolu)"
 }
 
-#Yedekten geri yukleme
-yedekle() {
-    local kaynak="${1:-$HEDEF_DIZIN}"
+# Yedekten geri yukleme
+geri_yukle() {
+    local yedek_dosyasi="$1"
+    local hedef="${2:-$HOME}"
 
-    if [ ! -d "$kaynak" ]; then
-        echo "HATA: Yedeklenecek klasor bulunamadi -> $kaynak"
-        log_yaz "HATA: Yedekleme basarisiz, klasor yok ($kaynak)"
+    if [ -z "$yedek_dosyasi" ] || [ ! -f "$yedek_dosyasi" ]; then
+        echo "HATA: Gecerli bir yedek dosyasi secilmedi veya dosya yok!"
+        log_yaz "HATA: Geri yukleme basarisiz, dosya bulunamadi ($yedek_dosyasi)"
         return 1
     fi
 
-    mkdir -p "$YEDEK_KLASORU"
-    local tarih
-    tarih=$(date '+%Y-%m-%d_%H-%M-%S')
-    local yedek_adi="yedekleme-$tarih.tar.gz"
-    local yedek_yolu="$YEDEK_KLASORU/$yedek_adi"
-
-    tar -czf "$yedek_yolu" -C "$(dirname "$kaynak")" "$(basename "$kaynak")" 2>/dev/null
+    mkdir -p "$hedef"
+    tar -xzf "$yedek_dosyasi" -C "$hedef" 2>/dev/null
     local durum=$?
 
     if [ "$durum" -ne 0 ]; then
-        echo "HATA: Yedekleme sirasinda sorun olustu!"
-        log_yaz "HATA: tar komutu basarisiz ($kaynak)"
+        echo "HATA: Yedek dosyasi acilamadi!"
+        log_yaz "HATA: Geri yukleme sirasinda tar hatasi ($yedek_dosyasi)"
         return 1
     fi
 
-    echo "BASARILI: Yedek olusturuldu -> $yedek_yolu"
-    log_yaz "BASARILI: Yedekleme tamamlandi ($yedek_yolu)"
+    echo "BASARILI: Yedek su klasore geri yuklendi -> $hedef"
+    log_yaz "BASARILI: Geri yukleme tamamlandi ($yedek_dosyasi -> $hedef)"
 }
 
-#Yedekleri listeleme
+# Yedekleri listeleme
 yedek_listele() {
     if [ ! -d "$YEDEK_KLASORU" ]; then
         echo "Henuz hic yedekleme klasoru yok."
@@ -82,7 +78,7 @@ yedek_listele() {
     fi
 }
 
-#Eski yedekleri silme
+# Eski yedekleri silme
 yedek_sil() {
     local saklanacak_sayi="${1:-$ESKI_YEDEK_SAYISI}"
 
@@ -112,7 +108,7 @@ yedek_sil() {
     done
 }
 
-#Rapor olusurma
+# Rapor olusturma
 rapor_olustur() {
     echo "=============================="
     echo "      YEDEKLEME RAPORU        "
@@ -137,7 +133,7 @@ rapor_olustur() {
     echo "=============================="
 }
 
-#Cron ekleme
+# Cron ekleme
 cron_ekle() {
     local saat="${1:-02}"
     local dakika="${2:-00}"
@@ -157,7 +153,7 @@ cron_ekle() {
     log_yaz "BASARILI: Cron eklendi ($yeni_gorev)"
 }
 
-#Cron kaldirma
+# Cron kaldirma
 cron_kaldir() {
     crontab -l 2>/dev/null | grep -v "yedekle.sh" | crontab -
     echo "BASARILI: Otomatik yedekleme zamanlayicisi kaldirildi."

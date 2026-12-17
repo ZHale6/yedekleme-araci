@@ -24,19 +24,17 @@ kullanim_goster() {
 tui_menu() {
     while true; do
         local secim
-        secim=$(whiptail --title "Yedekleme Robotu (TUI)" --menu "Bir islem seciniz:" 18 60 9 \
-            "1" "Yedekleme Yap" \
-            "2" "Yedekten Geri Yukle" \
-            "3" "Yedekleri Listele" \
-            "4" "Eski Yedekleri Temizle" \
-            "5" "Raporu Goster" \
-            "6" "Otomatik Zamanlama Ekle (Cron)" \
-            "7" "Otomatik Zamanlamayi Kaldir" \
-            "8" "Cikis" 3>&1 1>&2 2>&3)
-
-        if [ $? -ne 0 ] || [ "$secim" = "8" ]; then
-            break
-        fi
+      		if ! secim=$(whiptail --title "Yedekleme Robotu (TUI)" --menu "Bir islem seciniz:" 18 60 9 \
+          		"1" "Yedekleme Yap" \
+          		"2" "Yedekten Geri Yukle" \
+          		"3" "Yedekleri Listele" \
+          		"4" "Eski Yedekleri Temizle" \
+          		"5" "Raporu Goster" \
+          		"6" "Otomatik Zamanlama Ekle (Cron)" \
+          		"7" "Otomatik Zamanlamayi Kaldir" \
+          		"8" "Cikis" 3>&1 1>&2 2>&3) || [ "$secim" = "8" ]; then
+          		break
+      		fi
 
         case "$secim" in
             1)
@@ -95,21 +93,19 @@ tui_menu() {
 gui_menu() {
     while true; do
         local secim
-        secim=$(zenity --list --title="Yedekleme Robotu (GUI)" \
-            --text="Yapmak istediginiz islemi secin:" \
-            --column="Islem" \
-            "Yedekleme Yap" \
-            "Yedekten Geri Yukle" \
-            "Yedekleri Listele" \
-            "Eski Yedekleri Temizle" \
-            "Raporu Goster" \
-            "Otomatik Zamanlama Ekle" \
-            "Otomatik Zamanlamayi Kaldir" \
-            "Cikis" --width=400 --height=350)
-
-        if [ $? -ne 0 ] || [ "$secim" = "Cikis" ] || [ -z "$secim" ]; then
-            break
-        fi
+     		 if ! secim=$(zenity --list --title="Yedekleme Robotu (GUI)" \
+         		 --text="Yapmak istediginiz islemi secin:" \
+          		--column="Islem" \
+          		"Yedekleme Yap" \
+          		"Yedekten Geri Yukle" \
+          		"Yedekleri Listele" \
+          		"Eski Yedekleri Temizle" \
+          		"Raporu Goster" \
+          		"Otomatik Zamanlama Ekle" \
+          		"Otomatik Zamanlamayi Kaldir" \
+          		"Cikis" --width=400 --height=350) || [ "$secim" = "Cikis" ] || [ -z "$secim" ]; then
+          		break
+      		fi	
 
         case "$secim" in
             "Yedekleme Yap")
