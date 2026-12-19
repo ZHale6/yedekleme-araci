@@ -104,3 +104,6 @@ yedekleme-araci/
 └── .gitignore       # Takip dışı dosyalar
 ```
 
+## Tanıtım Videosu
+
+- Proje tanıtım ve kullanım videosu: [YouTube Videosu](https://youtu.be/KZS9pFtGsjw?si=-5lpE2yIY3vg7vAD)
